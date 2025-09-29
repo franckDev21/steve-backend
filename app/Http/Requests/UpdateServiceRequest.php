@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 
 class UpdateServiceRequest extends FormRequest
 {
@@ -24,10 +26,34 @@ class UpdateServiceRequest extends FormRequest
         return [
             'title' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string',
+            'is_active' => 'sometimes|boolean',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'service_items' => 'sometimes|array|min:1',
             'service_items.*.id' => 'sometimes|exists:service_items,id',
             'service_items.*.title' => 'sometimes|required|string|max:255',
             'service_items.*._delete' => 'sometimes|boolean'
         ];
+    }
+
+    /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation()
+    {
+        if ($this->hasFile('image')) {
+            $this->merge([
+                'image' => $this->handleImageUpload($this->file('image'))
+            ]);
+        }
+    }
+
+    /**
+     * Handle image upload.
+     */
+    protected function handleImageUpload(UploadedFile $file): string
+    {
+        $filename = Str::random(20) . '.' . $file->getClientOriginalExtension();
+        $file->storeAs('public/services', $filename);
+        return 'storage/services/' . $filename;
     }
 }

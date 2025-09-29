@@ -9,6 +9,7 @@ use App\Http\Resources\ServiceResource;
 use App\Models\Service;
 use App\Models\ServiceItem;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ServiceController extends Controller
@@ -16,9 +17,14 @@ class ServiceController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $services = Service::with('serviceItems')->latest()->paginate(10);
+        $limit = min($request->input('limit', 10), 100); // Default to 10, max 100
+        $services = Service::with('serviceItems')
+            ->latest()
+            ->take($limit)
+            ->get();
+            
         return ServiceResource::collection($services);
     }
 
